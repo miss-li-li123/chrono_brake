@@ -1,0 +1,12 @@
+# Chrono 源码仓库（不应推送到本项目仓库）
+chrono/
+
+# 运行时
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# 临时/输出（如需可保留）
+# *.log
