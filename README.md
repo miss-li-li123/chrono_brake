@@ -15,6 +15,7 @@
 - **紧急制动测试**：稳定车速后施加全制动力矩，记录速度/位移/时间，自动判停
 - **附着系数扫描**：对 μ = 0.1 / 0.2 / 0.3 / 0.4 / 0.6 / 0.8 / 0.9（冰面 → 干燥路面）各跑一次完整制动
 - **结果可视化**：matplotlib 输出 4 子图对比（制动距离/停时/峰值减速度 vs μ，以及各工况速度-时间曲线）
+- **实时 3D 可视化**：集成了 Irrlicht 渲染窗口（`brake_visual.py`），观看车辆爬升→急刹的动画
 
 ## 使用方法
 
@@ -43,6 +44,9 @@ python brake_test.py
 
 # 全 μ 扫描 + 出图
 python run_scan.py
+
+# 实时 3D 可视化（弹窗，需图形界面；可选贴附系数参数，默认 0.6）
+python brake_visual.py 0.6
 ```
 
 脚本内的 `CHRONO_DATA` 需要指向源码仓库的 `chrono/data`。
@@ -62,5 +66,19 @@ python run_scan.py
 
 - `brake_test.py` — 整车建模 + 单工况制动仿真函数
 - `run_scan.py` — 多附着系数扫描 + 绘图
+- `brake_visual.py` — 实时 3D 可视化仿真（需 Irrlicht 模块）
 - `brake_results.json` — 全部仿真时序数据
 - `brake_comparison.png` — 对比图表
+
+## 可视化（Irrlicht）说明
+
+默认 headless 构建不启用可视化。若要实时 3D 窗口，需：
+```bash
+brew install irrlicht
+# 重新 cmake 开启 Irrlicht 模块，重编 vehicle
+cmake -DCH_ENABLE_MODULE_IRRLICHT=ON -DIrrlicht_ROOT=/opt/homebrew \
+      -DIrrlicht_INCLUDE_DIR=/opt/homebrew/include/irrlicht \
+      -DIrrlicht_LIBRARY=/opt/homebrew/lib/libIrrlicht.dylib ..
+make -j8
+```
+之后 `python brake_visual.py [mu]` 会弹出渲染窗口，车辆自动加速到目标车速后急刹。
