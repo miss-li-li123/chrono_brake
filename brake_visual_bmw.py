@@ -47,12 +47,28 @@ def main():
     sys.SetCollisionSystemType(chrono.ChCollisionSystem.Type_BULLET)
     sys.SetGravitationalAcceleration(chrono.ChVector3d(0,0,-9.81))
 
-    # 地形
+    # 地形: 刚性地平(仅物理, 关闭自带网格可视化) + 一个贴"道路"纹理的盒子(可视化)
     terrain = veh.RigidTerrain(sys)
     mat = chrono.ChContactMaterialSMC()
     mat.SetFriction(MU); mat.SetRestitution(0.01); mat.SetYoungModulus(1e7)
-    terrain.AddPatch(mat, chrono.CSYSNORM, 400.0, 400.0)
+    terrain.AddPatch(mat, chrono.CSYSNORM, 400.0, 400.0, 1.0, False, 1.0, False)  # visualization=False 关闭绿色网格
     terrain.Initialize()
+
+    # 道路外观: 大薄盒贴"黑色沥青+车道线"纹理(仅可视化, 不影响制动)
+    road_tex = "/Users/zzz/Desktop/chrono_brake_test/road_texture.png"
+    road_box = chrono.ChBodyEasyBox(400, 400, 0.02, 1000, True, False)
+    road_box.SetPos(chrono.ChVector3d(0, 0, -0.01))
+    road_box.SetFixed(True)
+    ro_mat = chrono.ChVisualMaterial()
+    ro_mat.SetKdTexture(road_tex)
+    ro_mat.SetDiffuseColor(chrono.ChColor(0.25, 0.26, 0.27))  # 深灰底色(若贴图未载入亦是灰黑)
+    ro_mat.SetTextureScale(6.0, 6.0)   # 重复贴图,车道线在局部可见
+    shapes = road_box.GetVisualShape(0)
+    if shapes.GetNumMaterials() > 0:
+        shapes.SetMaterial(0, ro_mat)
+    else:
+        shapes.AddMaterial(ro_mat)
+    sys.Add(road_box)
 
     # 交互式 driver (程控)
     driver = veh.ChInteractiveDriver(car.GetVehicle())
@@ -64,7 +80,7 @@ def main():
     vis = veh.ChWheeledVehicleVisualSystemIrrlicht()
     vis.SetWindowTitle(f'Chrono BMW E90 紧急制动  μ={MU}')
     vis.SetWindowSize(1400, 900)
-    vis.SetChaseCamera(chrono.ChVector3d(0.0,0.0,1.0), 6.0, 0.5)
+    vis.SetChaseCamera(chrono.ChVector3d(0.0,0.0,1.0), 4.5, 0.5)
     vis.Initialize()
     vis.AddLightDirectional()
     vis.AddSkyBox()
@@ -82,6 +98,8 @@ def main():
     step = 0
     body = car.GetChassisBody()
     x0 = body.GetPos().x
+    # 记录数据绘图
+    rec_t, rec_v, rec_x, rec_throttle = [], [], [], []
 
     print(f"\n=== BMW_E90 紧急制动  μ={MU}  (目标 {TARGET_SPEED} m/s ≈ {TARGET_SPEED*3.6:.0f} km/h) ===")
     print("关闭窗口或按 Esc 退出。\n")
@@ -89,6 +107,8 @@ def main():
     while vis.Run() and t < MAX_TIME:
         pos = body.GetPos()
         v = body.GetPosDt().x
+        # 记录(采样降频避免过大数组)
+        rec_t.append(t); rec_v.append(v); rec_x.append(pos.x)
 
         # 控制
         if not braking_started:
@@ -118,6 +138,12 @@ def main():
         # 渲染
         if step % render_steps == 0:
             vis.BeginScene(); vis.Render(); vis.EndScene()
+            # 定时截图(诊断/存档): 在几个关键时刻保存一帧
+            if abs(t-0.1)<STEP or abs(t-3.0)<STEP or abs(t-6.0)<STEP or abs(t-9.0)<STEP or abs(t-12.0)<STEP:
+                try:
+                    vis.WriteImageToFile(f"/Users/zzz/Desktop/chrono_brake_test/frames/bmw_frame_{t:.1f}s.png")
+                except Exception as e:
+                    print("截图失败:", e)
 
         # 同步推进
         driver.Synchronize(t); terrain.Synchronize(t); car.Synchronize(t, driver.GetInputs(), terrain)

@@ -8,5 +8,11 @@ __pycache__/
 # macOS
 .DS_Store
 
+# IDE
+.idea/
+
+# 可视化截图输出
+frames/
+
 # 临时/输出（如需可保留）
 # *.log

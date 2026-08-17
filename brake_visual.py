@@ -69,7 +69,7 @@ def main():
     vis = veh.ChWheeledVehicleVisualSystemIrrlicht()
     vis.SetWindowTitle(f'Chrono HMMWV 紧急制动  μ={MU}')
     vis.SetWindowSize(1400, 900)
-    vis.SetChaseCamera(chrono.ChVector3d(0.0,0.0,1.6), 6.0, 0.5)
+    vis.SetChaseCamera(chrono.ChVector3d(0.0,0.0,1.6), 4.0, 0.9)
     vis.Initialize()
     vis.AddLightDirectional()
     vis.AddSkyBox()
