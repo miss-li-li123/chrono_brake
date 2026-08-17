@@ -4,14 +4,10 @@
 
 ## 功能
 
-- **整车多体动力学模型**：官方 `HMMWV_Full`，涵盖
-  - 车架/底盘（Chassis）
-  - 双横臂悬架（Double Wishbone Suspension）× 前后轴
-  - 转向系统（Pitman Arm Steering）
-  - 传动系统（AWD + SHAFTS）
-  - 制动器（全制动力矩）
-  - Fiala 轮胎模型
-  - 刚性地形（`RigidTerrain`，通过 `SetFriction(mu)` 调节附着系数）
+- **整车多体动力学模型**：支持多种车型，涵盖
+  - HMMWV（军用越野车，默认）
+  - **BMW_E90（宝马轿车/小车）**
+  - 车架/底盘、悬架、转向、传动、制动、轮胎、刚性地形
 - **紧急制动测试**：稳定车速后施加全制动力矩，记录速度/位移/时间，自动判停
 - **附着系数扫描**：对 μ = 0.1 / 0.2 / 0.3 / 0.4 / 0.6 / 0.8 / 0.9（冰面 → 干燥路面）各跑一次完整制动
 - **结果可视化**：matplotlib 输出 4 子图对比（制动距离/停时/峰值减速度 vs μ，以及各工况速度-时间曲线）
@@ -47,6 +43,9 @@ python run_scan.py
 
 # 实时 3D 可视化（弹窗，需图形界面；可选贴附系数参数，默认 0.6）
 python brake_visual.py 0.6
+
+# BMW E90 小车 3D 可视化
+python brake_visual_bmw.py 0.6
 ```
 
 脚本内的 `CHRONO_DATA` 需要指向源码仓库的 `chrono/data`。
@@ -64,9 +63,11 @@ python brake_visual.py 0.6
 
 ## 文件说明
 
-- `brake_test.py` — 整车建模 + 单工况制动仿真函数
+- `brake_test.py` — HMMWV 整车建模 + 单工况制动仿真函数
 - `run_scan.py` — 多附着系数扫描 + 绘图
-- `brake_visual.py` — 实时 3D 可视化仿真（需 Irrlicht 模块）
+- `brake_visual.py` — HMMWV 实时 3D 可视化（需 Irrlicht）
+- `brake_visual_bmw.py` — **BMW_E90 小车** 实时 3D 可视化（需 Irrlicht）
+- `bmw_selfcheck.py` — BMW headless 自检（多工况）
 - `brake_results.json` — 全部仿真时序数据
 - `brake_comparison.png` — 对比图表
 
