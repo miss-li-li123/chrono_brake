@@ -88,7 +88,7 @@ def main():
     vis.AttachDriver(driver)
 
     # --- 视频录制: 每个渲染帧用 WriteImageToFile 存盘, 结束后 ffmpeg 合成 ---
-    rec_dir = "/Users/zzz/Desktop/chrono_brake_test/record/frames"
+    rec_dir = "/record/frames"
     os.makedirs(rec_dir, exist_ok=True)
     for f in os.listdir(rec_dir):
         try: os.remove(os.path.join(rec_dir, f))
