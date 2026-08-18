@@ -87,6 +87,15 @@ def main():
     vis.AttachVehicle(car.GetVehicle())
     vis.AttachDriver(driver)
 
+    # --- 视频录制: 每个渲染帧用 WriteImageToFile 存盘, 结束后 ffmpeg 合成 ---
+    rec_dir = "/Users/zzz/Desktop/chrono_brake_test/record/frames"
+    os.makedirs(rec_dir, exist_ok=True)
+    for f in os.listdir(rec_dir):
+        try: os.remove(os.path.join(rec_dir, f))
+        except OSError: pass
+    rec_frame_count = 0
+    print("[录制] 视频帧将输出到:", rec_dir)
+
     # 状态
     t = 0.0
     braking_started = False
@@ -135,15 +144,14 @@ def main():
         if step % max(1,int(0.5/STEP)) == 0:
             print(f"  t={t:5.2f}s  v={v:6.2f} m/s ({v*3.6:6.1f} km/h)  距离={pos.x-x0:7.2f} m  {'[制动中]' if braking_started else '[加速中]'}")
 
-        # 渲染
+        # 渲染(每 render_steps 一步), 并逐帧存盘用于合成视频
         if step % render_steps == 0:
             vis.BeginScene(); vis.Render(); vis.EndScene()
-            # 定时截图(诊断/存档): 在几个关键时刻保存一帧
-            if abs(t-0.1)<STEP or abs(t-3.0)<STEP or abs(t-6.0)<STEP or abs(t-9.0)<STEP or abs(t-12.0)<STEP:
-                try:
-                    vis.WriteImageToFile(f"/Users/zzz/Desktop/chrono_brake_test/frames/bmw_frame_{t:.1f}s.png")
-                except Exception as e:
-                    print("截图失败:", e)
+            try:
+                vis.WriteImageToFile(f"{rec_dir}/{rec_frame_count:04d}.png")
+                rec_frame_count += 1
+            except Exception as e:
+                print("录帧失败:", e)
 
         # 同步推进
         driver.Synchronize(t); terrain.Synchronize(t); car.Synchronize(t, driver.GetInputs(), terrain)
@@ -152,6 +160,27 @@ def main():
         t += STEP; step += 1
 
     print("\n仿真结束。")
+
+    # --- 用 ffmpeg 把录制帧合成 mp4 视频 ---
+    fps = round(1.0 / RENDER_STEP)
+    frames = [f for f in sorted(os.listdir(rec_dir)) if f.lower().endswith((".png", ".jpg"))]
+    print(f"[视频] 共 {len(frames)} 帧, 合成 {fps} fps mp4 ...")
+    rec_pattern = os.path.join(rec_dir, "%04d.png")
+    out_mp4 = f"/Users/zzz/Desktop/chrono_brake_test/record/bmw_brake_mu{MU}.mp4"
+    if os.path.exists(out_mp4):
+        try:
+            os.remove(out_mp4)
+        except OSError:
+            pass
+    if frames:
+        cmd = (f'ffmpeg -y -framerate {fps} -i "{rec_pattern}" -c:v libx264 -pix_fmt yuv420p '
+               f'-crf 18 -preset medium "{out_mp4}"')
+        r = os.system(cmd)
+        print("[视频] ffmpeg exit:", r)
+        if os.path.exists(out_mp4):
+            print("[视频] 已生成:", out_mp4, f"({os.path.getsize(out_mp4)/1e6:.1f} MB)")
+    else:
+        print("[视频] 无帧生成, 跳过")
 
 if __name__ == "__main__":
     main()

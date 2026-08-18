@@ -66,7 +66,8 @@ python brake_visual_bmw.py 0.6
 - `brake_test.py` — HMMWV 整车建模 + 单工况制动仿真函数
 - `run_scan.py` — 多附着系数扫描 + 绘图
 - `brake_visual.py` — HMMWV 实时 3D 可视化（需 Irrlicht）
-- `brake_visual_bmw.py` — **BMW_E90 小车** 实时 3D 可视化（需 Irrlicht）
+- `brake_visual_bmw.py` — **BMW_E90 小车** 实时 3D 可视化 + **视频录制**（需 Irrlicht + ffmpeg）
+- `road_texture.png` — 自定义"深灰沥青+车道线"道路纹理
 - `bmw_selfcheck.py` — BMW headless 自检（多工况）
 - `brake_results.json` — 全部仿真时序数据
 - `brake_comparison.png` — 对比图表
@@ -83,3 +84,5 @@ cmake -DCH_ENABLE_MODULE_IRRLICHT=ON -DIrrlicht_ROOT=/opt/homebrew \
 make -j8
 ```
 之后 `python brake_visual.py [mu]` 会弹出渲染窗口，车辆自动加速到目标车速后急刹。
+
+**录制视频**（需要 ffmpeg）：`brake_visual_bmw.py` 运行时会自动把每个渲染帧存盘，仿真结束后用 ffmpeg 合成为 `record/bmw_brake_mu<mu>.mp4`（50fps, 1400×900）。
