@@ -11,3 +11,7 @@ __pycache__/
 # IDE
 .idea/
 
+# 渲染中间帧(视频已合成, 不入库)
+record/frames/
+record/frmtest/
+

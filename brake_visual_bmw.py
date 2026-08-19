@@ -5,7 +5,7 @@ Chrono 整车(BMW_E90 小车) 可视化紧急制动仿真
   mu 默认 0.6 (干路)。窗口可交互(鼠标中键环绕/滚轮缩放)。
 运行后：小车先加速到约15m/s，然后急刹到停，打印实时速度/距离。
 """
-import sys, os, math
+import sys, os, math, argparse
 
 BUILD_BIN = "/Users/zzz/Desktop/chrono_brake_test/chrono/build/bin"
 sys.path.insert(0, BUILD_BIN)
@@ -18,7 +18,18 @@ CHRONO_DATA = "/Users/zzz/Desktop/chrono_brake_test/chrono/data"
 chrono.SetChronoDataPath(CHRONO_DATA + "/")
 veh.SetVehicleDataPath(CHRONO_DATA + "/vehicle/")
 
-MU = float(sys.argv[1]) if len(sys.argv) > 1 else 0.6
+# 命令行参数: 用法如  python brake_visual_bmw.py 0.6 --side left --dist 9 --height 3.2
+_ap = argparse.ArgumentParser(description="Chrono BMW E90 紧急制动侧视可视化")
+_ap.add_argument("mu", nargs="?", type=float, default=0.6, help="地面附着系数(默认0.6)")
+_ap.add_argument("--side", choices=["right", "left"], default="right",
+                 help="相机所在侧(默认 right=车辆右侧)")
+_ap.add_argument("--dist", type=float, default=9.0, help="相机到车侧向距离(m, 默认9)")
+_ap.add_argument("--height", type=float, default=3.2, help="相机高度(m, 默认3.2)")
+_args = _ap.parse_args()
+MU = _args.mu
+CAM_SIDE = _args.side
+CAM_DIST = _args.dist
+CAM_HEIGHT = _args.height
 STEP = 2e-3
 TIRE_STEP = 1e-3
 RENDER_STEP = 1/50
@@ -63,6 +74,11 @@ def main():
     ro_mat.SetKdTexture(road_tex)
     ro_mat.SetDiffuseColor(chrono.ChColor(0.25, 0.26, 0.27))  # 深灰底色(若贴图未载入亦是灰黑)
     ro_mat.SetTextureScale(6.0, 6.0)   # 重复贴图,车道线在局部可见
+    # 车道线与行驶方向对齐: 车沿 +X 行驶, 把道路盒绕竖直轴转 90°,
+    # 使纹理车道线与 +X 平行(几何为400×400对称薄片, 旋转不改变外形)
+    road_rot_q = chrono.ChQuaterniond()
+    road_rot_q.SetFromAngleZ(math.pi / 2)
+    road_box.SetRot(road_rot_q)
     shapes = road_box.GetVisualShape(0)
     if shapes.GetNumMaterials() > 0:
         shapes.SetMaterial(0, ro_mat)
@@ -80,7 +96,8 @@ def main():
     vis = veh.ChWheeledVehicleVisualSystemIrrlicht()
     vis.SetWindowTitle(f'Chrono BMW E90 紧急制动  μ={MU}')
     vis.SetWindowSize(1400, 900)
-    vis.SetChaseCamera(chrono.ChVector3d(0.0,0.0,1.0), 4.5, 0.5)
+    # 不确定 chase 相机角度, 改用手动侧视相机(每帧由 update_camera 设定)固定跟随
+    vis.SetChaseCamera(chrono.ChVector3d(0.0, 0.0, 0.5), 12.0, 2.2)
     vis.Initialize()
     vis.AddLightDirectional()
     vis.AddSkyBox()
@@ -88,7 +105,7 @@ def main():
     vis.AttachDriver(driver)
 
     # --- 视频录制: 每个渲染帧用 WriteImageToFile 存盘, 结束后 ffmpeg 合成 ---
-    rec_dir = "/record/frames"
+    rec_dir = "/Users/zzz/Desktop/chrono_brake_test/record/frames"
     os.makedirs(rec_dir, exist_ok=True)
     for f in os.listdir(rec_dir):
         try: os.remove(os.path.join(rec_dir, f))
@@ -107,6 +124,16 @@ def main():
     step = 0
     body = car.GetChassisBody()
     x0 = body.GetPos().x
+
+    # 手动侧视相机: 相机固定在车侧(-Y=右, +Y=左), 注视车体, 车沿+X行驶 =>屏幕上从左往右移动
+    cam_y = -CAM_DIST if CAM_SIDE == "right" else CAM_DIST
+    CAM_OFF = chrono.ChVector3d(0.0, cam_y, CAM_HEIGHT)
+    CAM_LOOK_OFF = chrono.ChVector3d(0.0, 0.0, 0.9)  # 注视车体中心略高
+    def update_camera():
+        p = body.GetPos()
+        vis.SetCameraPosition(chrono.ChVector3d(p.x + CAM_OFF.x, CAM_OFF.y, CAM_OFF.z))
+        vis.SetCameraTarget(chrono.ChVector3d(p.x + CAM_LOOK_OFF.x, CAM_LOOK_OFF.y, CAM_LOOK_OFF.z))
+
     # 记录数据绘图
     rec_t, rec_v, rec_x, rec_throttle = [], [], [], []
 
@@ -146,6 +173,7 @@ def main():
 
         # 渲染(每 render_steps 一步), 并逐帧存盘用于合成视频
         if step % render_steps == 0:
+            update_camera()
             vis.BeginScene(); vis.Render(); vis.EndScene()
             try:
                 vis.WriteImageToFile(f"{rec_dir}/{rec_frame_count:04d}.png")
