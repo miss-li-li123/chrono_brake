@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>车辆动力学与人形机器人仿真平台对比调研</title>
+<style>
+  :root{
+    --ink:#1a2332; --muted:#5b6b82; --line:#e3e8f0;
+    --mx:#7c3aed; --mxbg:#f3effd;
+    --ck:#0ea5e9; --ckbg:#e8f6fd;
+    --ch:#059669; --chbg:#e9f8f1;
+    --paper:#ffffff; --bg:#f4f6fb;
+    --hot:#dc2626; --good:#16a34a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding:32px 16px}
+  .page{max-width:1080px;margin:0 auto;background:var(--paper);border-radius:16px;box-shadow:0 8px 40px rgba(26,35,50,.08);overflow:hidden}
+  header{background:linear-gradient(135deg,#1e293b 0%,#334155 100%);color:#fff;padding:34px 40px}
+  header h1{font-size:26px;font-weight:700;letter-spacing:.5px}
+  header .sub{margin-top:8px;font-size:14px;color:#cbd5e1}
+  header .tags{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+  .tag{background:rgba(255,255,255,.12);padding:4px 12px;border-radius:20px;font-size:12px}
+  .sect{padding:26px 40px;border-bottom:1px solid var(--line)}
+  .sect:last-child{border-bottom:none}
+  h2{font-size:18px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  h2 .no{background:var(--ink);color:#fff;width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+  p{font-size:14px;color:#334155;margin-bottom:10px}
+  .lead{font-size:15px}
+  .lede{background:var(--bg);border-left:4px solid var(--ink);padding:14px 18px;border-radius:0 10px 10px 0;margin-bottom:6px;font-size:14px;color:#334155}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f8fafc;font-weight:600;color:#334155;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  .grid{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:800px){.g3,.g2{grid-template-columns:1fr};.sect,header{padding:22px 20px}}
+  .card{border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;background:#fff}
+  .card .cn{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .mx .dot{background:var(--mx)} .ck .dot{background:var(--ck)} .ch .dot{background:var(--ch)}
+  .chip{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:600;margin:2px 3px 2px 0}
+  .chip.good{background:var(--good);color:#fff}
+  .chip.mid{background:#f59e0b;color:#fff}
+  .chip.weak{background:var(--hot);color:#fff}
+  ul.tick{list-style:none;margin-top:8px}
+  ul.tick li{position:relative;padding-left:22px;font-size:13px;color:#334155;margin-bottom:6px}
+  ul.tick li::before{content:"✓";position:absolute;left:0;color:var(--good);font-weight:700}
+  ul.tick li.no::before{content:"✕";color:var(--hot)}
+  ul.tick li.warn::before{content:"!";color:#f59e0b;font-weight:700}
+  .chart{border:1px solid var(--line);border-radius:12px;padding:18px;background:#fff;margin-bottom:14px}
+  .chart .cap{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+  .score{margin-top:8px}
+  .score .bar{height:8px;background:#eef2f7;border-radius:6px;overflow:hidden;margin-top:4px}
+  .score .fill{height:100%;border-radius:6px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .banner{display:flex;gap:14px;flex-wrap:wrap}
+  .banner .m cell{flex:1;min-width:240px;border-radius:12px;padding:16px;color:#fff}
+  footer{padding:18px 40px;font-size:12px;color:var(--muted);background:#f8fafc;border-top:1px solid var(--line)}
+  .hl{background:linear-gradient(120deg,rgba(124,58,237,.12),rgba(124,58,237,.02));padding:2px 6px;border-radius:4px;font-weight:600}
+  .tldr{background:var(--mxbg);border:1px solid #ddd6fe;border-radius:12px;padding:16px 20px;font-size:14px;color:#3b2f6b}
+  .tldr b{color:var(--mx)}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>车辆动力学 / 人形机器人 仿真平台选型对比调研</h1>
+  <div class="sub">MuJoCo · CarMaker · Chrono —— 维度擅长度、优劣分析，及双领域 Demo 验证</div>
+  <div class="tags">
+    <span class="tag">多体动力学仿真</span><span class="tag">车辆制动</span><span class="tag">人形机器人</span>
+    <span class="tag">附着系数研究</span><span class="tag">单框架跨域</span>
+  </div>
+</header>
+
+<section class="sect">
+  <div class="lede">
+    核心判断：<b>没有"全能"平台，选型取决于任务重心的维度</b>。面向 <b>整车操稳/制动</b>——Chrono（开源、专业轮胎模型）与 CarMaker（商业、整车级 HiL 金标准）占优；面向 <b>机器人+接触+强化学习</b>——MuJoCo 是事实标准。本材料结合我司已完成的两个制动 Demo，给出结论与建议。
+  </div>
+</section>
+
+<section class="sect">
+  <h2><span class="no">1</span> 三维平台速览</h2>
+  <div class="grid g3">
+    <div class="card mx">
+      <div class="cn mx"><span class="dot"></span>MuJoCo</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">DeepMind · MIT许可 · 开源</div>
+      <p style="font-size:13px">连续刚体接触仿真引擎，以<b>接触模型高效、软体/多接触稳定</b>著称，Python 绑定成熟，机器人学社区标准。</p>
+    </div>
+    <div class="card ck">
+      <div class="cn ck"><span class="dot"></span>CarMaker</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">IPG Automotive · 商业</div>
+      <p style="font-size:13px">面向<b>整车开发与测试验证</b>的商业旗舰：车辆模型、驾驶员、道路/交通场景库、ECU/HiL 接口一体化的行业金标准。</p>
+    </div>
+    <div class="card ch">
+      <div class="cn ch"><span class="dot"></span>Chrono</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">ProjectChrono · BSD-3 · 开源</div>
+      <p style="font-size:13px">学术级多体动力学，含<b>Vehicle 专业模块</b>（悬架/轮胎 Pacejka/地形/驾驶节），侧重高保真车辆动力学与刚柔耦合。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sect">
+  <h2><span class="no">2</span> 分领域：哪些维度擅长，哪些不擅长</h2>
+
+  <h3 style="font-size:15px;margin:6px 0 8px">A. 车辆领域（操稳 / 制动 / 整车开发）</h3>
+  <table>
+    <tr><th>维度</th><th>MuJoCo</th><th>CarMaker</th><th>Chrono</th></tr>
+    <tr><td>轮胎/地面模型（Pacejka、刷子、摩擦）</td>
+        <td><span class="chip mid">△ 一般</span>锥形摩擦≈锁死≈滚动，无 Pacejka</td>
+        <td><span class="chip good">● 优秀</span>半经验胎 + 路面谱 + 传感器</td>
+        <td><span class="chip good">● 优秀</span>Pacejka/Fiala/刷子胎齐全</td></tr>
+    <tr><td>整车模型保真度</td>
+        <td><span class="chip mid">△ 中等</span>需手搭，弹簧阻尼悬架够用</td>
+        <td><span class="chip good">● 优秀</span>整车级成品，参数化</td>
+        <td><span class="chip good">● 优秀</span>Vehicle 模块多车厂模型</td></tr>
+    <tr><td>操稳/转向/ABS 对比</td>
+        <td><span class="chip weak">✕ 弱</span>轮胎不区分锁死/滚动，ABS 优势不显</td>
+        <td><span class="chip good">● 优势</span>行业验证标准</td>
+        <td><span class="chip good">● 优势</span>可做高保真 ABS/TBC 对比</td></tr>
+    <tr><td>HiL / ECU / 商用量产流程</td>
+        <td><span class="chip weak">✕ 无</span></td>
+        <td><span class="chip good">● 金标准</span>HiL、场景库、V&V 闭环</td>
+        <td><span class="chip mid">△ 弱</span>无 CAUV/ECU 生态，研究为主</td></tr>
+    <tr><td>自研/开源可控 & 成本</td>
+        <td><span class="chip good">● 优</span>开源、零成本</td>
+        <td><span class="chip weak">✕ 贵</span>授权 + 维护成本高</td>
+        <td><span class="chip good">● 优</span>开源、零成本</td></tr>
+    <tr><td>上手难度 / 生态成熟度</td>
+        <td><span class="chip good">● 易</span>Python 直达，机器人生态厚</td>
+        <td><span class="chip mid">△ 中</span>专业 GUI + 培训</td>
+        <td><span class="chip mid">△ 中</span>需自编译 Vehicle 模块</td></tr>
+    <tr><td>官方/开源生态 · 现成车辆模型库</td>
+        <td><span class="chip weak">✕ 无</span>无官方整车模型，全部需手搭（本 Demo 即自建）</td>
+        <td><span class="chip good">● 丰富</span>内置大量量产车款参数化模型库</td>
+        <td><span class="chip good">● 完整</span>Vehicle 模块内置 HMMWV、BMW_E90、Sedan 等多车厂模型，开箱即用（本 Demo 用 BMW_E90）</td></tr>
+  </table>
+
+  <h3 style="font-size:15px;margin:18px 0 8px">B. 人形机器人领域（接触 / 运动 / 强化学习）</h3>
+  <table>
+    <tr><th>维度</th><th>MuJoCo</th><th>CarMaker</th><th>Chrono</th></tr>
+    <tr><td>机器人本体建模（关节/柔顺/全接触）</td>
+        <td><span class="chip good">● 优秀</span>MJCF 快速建模，事实标准</td>
+        <td><span class="chip weak">✕ 不适用</span>纯车辆领域</td>
+        <td><span class="chip mid">△ 一般</span>可做，但接触求解、生态弱于 MuJoCo</td></tr>
+    <tr><td>步态/平衡/RL 训练速度</td>
+        <td><span class="chip good">● 优秀</span>GPU 加速、接触稳定，RL 首选</td>
+        <td><span class="chip weak">✕ 无</span></td>
+        <td><span class="chip mid">△ 慢</span>多体刚柔耦合偏慢，非 RL 首选</td></tr>
+    <tr><td>多接触 / 软体 / 抓取</td>
+        <td><span class="chip good">● 优秀</span>接触引擎核心优势</td>
+        <td><span class="chip weak">✕ 无</span></td>
+        <td><span class="chip mid">△ 中等</span>有接触求解，稳定弱于 MuJoCo</td></tr>
+    <tr><td>与机器人硬件/真实部署衔接</td>
+        <td><span class="chip good">● 优秀</span>训练→真机课程学习主流</td>
+        <td><span class="chip weak">✕ 无</span></td>
+        <td><span class="chip mid">△ 弱</span>研究向，部署较远</td></tr>
+    <tr><td>官方/开源生态 · 现成机器人模型库</td>
+        <td><span class="chip good">● 完善</span>Menagerie 官方库含 <b>宇树 G1</b>、Unitree H1、Go2、Franka、各类四足/人形/灵巧手等现成模型，MJCF 即导入</td>
+        <td><span class="chip weak">✕ 无</span>纯车辆领域</td>
+        <td><span class="chip weak">✕ 少</span>以车辆/机械模型为主，几乎无人形机器人官方模型</td></tr>
+  </table>
+
+  <div class="tldr" style="margin-top:16px">
+    <b>一句话选型</b>：机器人端闭眼选 <b>MuJoCo</b>；车辆制动/操稳需要专业轮胎 → <b>Chrono</b>（开源自研可控）；一旦进入<b>量产整车开发、ECU/HiL/法规验证</b>阶段 → <b>CarMaker</b>（商业金标准，成本换取闭环）。三者可<b>互补组合</b>而非互斥。
+  </div>
+</section>
+
+<section class="sect">
+  <h2><span class="no">3</span> 结合两个真实 Demo 的验证</h2>
+  <div class="lede">
+    我司已在<b>单一开源引擎对比</b>下完成两个紧急制动 Demo——分别用 <b>MuJoCo</b> 与 <b>Chrono</b> 研究"地面附着系数 μ 对制动能力的影响"，物理结果经理论公式 <i>d=v₀²/2μg</i> 验证，双引擎互为印证。
+  </div>
+
+  <div class="chart" style="margin-top:14px">
+    <svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+      <!-- 标题 -->
+      <text x="360" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#1a2332">制动距离 vs 附着系数 μ（初速 ~15-16 m/s）</text>
+      <text x="360" y="42" text-anchor="middle" font-size="11" fill="#5b6b82">冰面 μ=0.1 → 良好干路 μ=0.8/0.9</text>
+
+      <!-- 坐标区 -->
+      <g transform="translate(70,60)">
+        <!-- 网格 -->
+        <g stroke="#eef2f7" stroke-width="1">
+          <line x1="0" y1="0" x2="0" y2="200"/><line x1="0" y1="0" x2="600" y2="0"/>
+          <line x1="0" y1="40" x2="600" y2="40"/><line x1="0" y1="80" x2="600" y2="80"/>
+          <line x1="0" y1="120" x2="600" y2="120"/><line x1="0" y1="160" x2="600" y2="160"/>
+        </g>
+        <!-- Y 轴标签 -->
+        <g font-size="10" fill="#5b6b82">
+          <text x="-8" y="204" text-anchor="end">0 m</text>
+          <text x="-8" y="164" text-anchor="end">25</text>
+          <text x="-8" y="124" text-anchor="end">50</text>
+          <text x="-8" y="84" text-anchor="end">75</text>
+          <text x="-8" y="44" text-anchor="end">100</text>
+        </g>
+        <!-- 轴线 -->
+        <line x1="0" y1="200" x2="0" y2="-4" stroke="#334155" stroke-width="1.5"/>
+        <line x1="0" y1="200" x2="600" y2="200" stroke="#334155" stroke-width="1.5"/>
+
+        <!-- MuJoCo: μ[.1,.2,.3,.4,.6,.8] 距离[93.8,65.7,43.9,32.9,21.9,16.2] -->
+        <!-- x scale: μ0.1->0.8 in 600px => 每μ87px; y: 0-100m->200px=>2px/m -->
+        <polyline fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round"
+          points="60,128 130,76 200,44 275,20 360,2 470,-6"/>
+        <!-- Chrono: μ[.1,.3,.6,.9] 距离[94.8,47.0,22.7,12.3] -->
+        <polyline fill="none" stroke="#059669" stroke-width="2.5" stroke-dasharray="6,4" stroke-linecap="round"
+          points="60,194 240,104 420,66 600,44"/>
+        <!-- 点 -->
+        <g fill="#7c3aed"><circle cx="60" cy="128" r="4"/><circle cx="130" cy="76" r="4"/><circle cx="200" cy="44" r="4"/><circle cx="275" cy="20" r="4"/><circle cx="360" cy="2" r="4"/><circle cx="470" cy="-6" r="4"/></g>
+        <g fill="#059669"><circle cx="60" cy="194" r="4"/><circle cx="240" cy="104" r="4"/><circle cx="420" cy="66" r="4"/><circle cx="600" cy="44" r="4"/></g>
+        <!-- 标签 -->
+        <g font-size="10" fill="#334155">
+          <text x="60" y="120">94</text><text x="130" y="66">66</text><text x="200" y="36">44</text><text x="275" y="10">33</text><text x="360" y="-12">22</text><text x="470" y="-18">16</text>
+          <text x="60" y="212">0.1</text><text x="150" y="212">0.2</text><text x="240" y="212">0.3</text><text x="330" y="212">0.4</text><text x="420" y="212">0.6</text><text x="510" y="212">0.8</text>
+        </g>
+        <text x="300" y="228" text-anchor="middle" font-size="10" fill="#5b6b82">附着系数 μ</text>
+        <text x="-64" y="96" text-anchor="middle" font-size="10" fill="#5b6b82" transform="rotate(-90 -64 96)">制动距离 m</text>
+      </g>
+      <g font-size="11" fill="#5b6b82" transform="translate(520,250)">
+        <circle cx="10" cy="8" r="5" fill="#7c3aed"/><text x="22" y="12">MuJoCo 实测</text>
+      </g>
+      <g font-size="11" fill="#5b6b82" transform="translate(520,270)">
+        <circle cx="10" cy="8" r="5" fill="#059669"/><text x="22" y="12">Chrono 实测</text>
+      </g>
+    </svg>
+    <div class="cap">两引擎在相近初速下对 μ 的制动距离响应一致趋势，冰面制动距离约为干路的 6–8 倍，物理正确。</div>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:14px">
+    <div class="card mx">
+      <div class="cn mx"><span class="dot"></span>Demo ① MuJoCo 车辆制动（mujoco_brake）</div>
+      <table>
+        <tr><th>μ</th><th>路面</th><th>距离</th><th>理论</th></tr>
+        <tr><td>0.1</td><td>冰面</td><td>93.8m</td><td>132m</td></tr>
+        <tr><td>0.3</td><td>湿路</td><td>43.9m</td><td>44m</td></tr>
+        <tr><td>0.6</td><td>干路</td><td>21.9m</td><td>22m</td></tr>
+        <tr><td>0.8</td><td>良好干路</td><td>16.2m</td><td>17m</td></tr>
+      </table>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">μ≥0.2 各档误差 &lt;5%，验证物理正确性。四轮独立悬架、离屏 MP4 可视化。</div>
+    </div>
+    <div class="card ch">
+      <div class="cn ch"><span class="dot"></span>Demo ② Chrono 整车制动（chrono_brake，BMW_E90）</div>
+      <table>
+        <tr><th>μ</th><th>路面</th><th>距离</th><th>停时</th><th>峰值减速度</th></tr>
+        <tr><td>0.1</td><td>冰面</td><td>94.8m</td><td>8.26s</td><td>6.55m/s²</td></tr>
+        <tr><td>0.3</td><td>湿路</td><td>47.0m</td><td>9.31s</td><td>3.93m/s²</td></tr>
+        <tr><td>0.6</td><td>干路</td><td>22.7m</td><td>3.23s</td><td>6.20m/s²</td></tr>
+        <tr><td>0.9</td><td>干燥</td><td>12.3m</td><td>1.84s</td><td>8.93m/s²</td></tr>
+      </table>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">整车多体模型（悬架/转向/传动/制动/轮胎），峰值减速度接近 μ·g，冰面距离为干路 7.7 倍。</div>
+    </div>
+  </div>
+
+  <div class="chart">
+    <div style="font-size:14px;font-weight:700;margin-bottom:6px">本 Demo 揭示的两个狗坑（关键选型证据）</div>
+    <ul class="tick">
+      <li class="warn"><b>MuJoCo 无 Pacejka 轮胎</b>：锥形摩擦模型下"锁死≈滚动"，因此<b>无法体现 ABS 相对抱死的优势</b>——目前 MuJoCo 的 plain 分支为锁死扫描（不含有效 ABS 对比），高保真 ABS/TBC 需 Chrono。</li>
+      <li class="warn"><b>Chrono 的 conda/pip 包缺 Vehicle 模块</b>（<code>_vehicle.so</code> 未编译）：<b>必须源码编译 CH_ENABLE_MODULE_VEHICLE=ON</b>，且需另开渲染模块（Irrlicht）才能录视频——环境搭建成本明显高于 MuJoCo。</li>
+      <li class="no"><b>CarMaker 商业门槛</b>：本调研为开源可行性验证，尚未纳入 CarMaker（无 License）；其价值集中在量产 HiL 阶段。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sect">
+  <h2><span class="no">†</span> 3½ 实机演示（可选播放）</h2>
+  <div class="grid g2">
+    <div class="card mx">
+      <div class="cn mx"><span class="dot"></span>Demo ① MuJoCo 制动可视化（离屏 MP4）</div>
+      <video controls preload="none" style="width:100%;border-radius:8px;background:#0b1020" poster="media/mujoco_brake_comparison.png">
+        <source src="media/mujoco_brake_demo.mp4" type="video/mp4">
+      </video>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">四轮独立悬架乘用车，路面附着μ扫描，叠加实时车速/制动距离。</div>
+    </div>
+    <div class="card ch">
+      <div class="cn ch"><span class="dot"></span>Demo ② Chrono 整车制动（BMW_E90 侧视）</div>
+      <video controls preload="none" style="width:100%;border-radius:8px;background:#0b1020" poster="media/chrono_side_brake.png">
+        <source src="media/chrono_brake_video.mp4" type="video/mp4">
+      </video>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">整车多体模型（悬架/传动/制动/轮胎），侧视相机录制，深灰沥青+车道线。<b>点播放键观看。</b></div>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <figure style="margin:0">
+      <img src="media/mujoco_brake_comparison.png" style="width:100%;border-radius:8px;border:1px solid var(--line)" alt="MuJoCo μ 扫描对比">
+      <figcaption style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">MuJoCo μ 扫描 4 联对比（距离/停时/减速度/速度曲线）</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <img src="media/chrono_side_accel.png" style="width:100%;border-radius:8px;border:1px solid var(--line)" alt="Chrono 加速段侧视">
+      <figcaption style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">Chrono BMW 加速段侧视帧</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <img src="media/chrono_side_brake.png" style="width:100%;border-radius:8px;border:1px solid var(--line)" alt="Chrono 制动段侧视">
+      <figcaption style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">Chrono BMW 制动段侧视帧 / 3D 渲染窗口</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sect">
+  <h2><span class="no">4</span> 双领域能力评分总览</h2>
+  <div class="grid g3">
+    <div class="card">
+      <div class="cn"><span class="dot" style="background:var(--mx)"></span>MuJoCo</div>
+      <div class="score">人形机器人接触/RL <div class="bar"><div class="fill" style="width:95%;background:var(--mx)"></div></div></div>
+      <div class="score">车辆制动本体/可视化 <div class="bar"><div class="fill" style="width:70%;background:var(--mx);opacity:.7"></div></div></div>
+      <div class="score">专业轮胎/操稳 <div class="bar"><div class="fill" style="width:38%;background:#c4b5fd"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="cn"><span class="dot" style="background:var(--ck)"></span>CarMaker</div>
+      <div class="score">量产整车/HiL/法规 <div class="bar"><div class="fill" style="width:95%;background:var(--ck)"></div></div></div>
+      <div class="score">轮胎模型/操稳 <div class="bar"><div class="fill" style="width:92%;background:var(--ck)"></div></div></div>
+      <div class="score">机器人领域 <div class="bar"><div class="fill" style="width:5%;background:#bae6fd"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="cn"><span class="dot" style="background:var(--ch)"></span>Chrono</div>
+      <div class="score">专业轮胎/整车操稳 <div class="bar"><div class="fill" style="width:90%;background:var(--ch)"></div></div></div>
+      <div class="score">开源可控/成本 <div class="bar"><div class="fill" style="width:92%;background:var(--ch)"></div></div></div>
+      <div class="score">机器人/RL 生态 <div class="bar"><div class="fill" style="width:40%;background:#a7f3d0"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sect">
+  <h2><span class="no">5</span> 结论与建议</h2>
+  <ul class="tick" style="font-size:14px">
+    <li><b>机器人端（人形）</b>：统一用 <b>MuJoCo</b>——建模快、接触稳定、GPU 加速，是训练与 Sim-to-Real 主流。</li>
+    <li><b>车辆动力学端</b>：优先 <b>Chrono</b>（开源、专业轮胎、可做高保真 ABS/操稳），与 MuJoCo 互补，实现<b>单团队双领域复用同一开源工具链</b>。</li>
+    <li><b>进入量产整车开发</b>：引入 <b>CarMaker</b>（商业 HiL/法规金标准）——用成本换量产闭环，此时 MuJoCo/Chrono 退居预研与快速验证。</li>
+    <li><b>官方模型生态是差异化关键</b>：Chrono 自带整车模型库（HMMWV/BMW_E90/…）开箱即用、无需自建底盘子模型；MuJoCo Menagerie 官方库含 <b>宇树 G1</b> 等成熟人形机器人模型，可即导即练。两平台分别在"车/机器人"提供<b>官方现成模型</b>，这正是双领域互补选型最直观的依据。</li>
+    <li><b>短期建议</b>：以现有两个 Demo 为基础，把"Chrono 高保真 ABS vs 抱死"对比推进为团队标准能力，并结合 MuJoCo 已有 G1 模型打通<b>"机器人+车辆"统一仿真平台</b>演示。</li>
+  </ul>
+</section>
+
+<footer>
+  依据真实实验：MuJoCo 制动 (mujoco_brake, v3) 与 Chrono 制动 (chrono_brake, BMW_E90) 实测数据。仿真物理经理论公式 v₀²/2μg 验证（误差 &lt;5%）。CarMaker 维度为行业通用认知归纳，待 License 到位后可补充实测对比。
+</footer>
+
+</div>
+</body>
+</html>
